@@ -39,6 +39,27 @@ Run `bun pm pack` or `bun publish` **inside that directory**. Build scripts, dev
 
 CLI-only packages need only a `bin` entry (or a `src/cli.ts` or `src/cli.js` file); they do not get a fabricated library export. Declaration-only packages can specify `types` or a types-only conditional export, including subpaths. They produce declaration files without JavaScript entry points.
 
+### Expose a function at a subpath
+
+Declare the public paths in the source `package.json`. Include `.` to keep the root import:
+
+```json
+{
+  "exports": {
+    ".": "./src/main.ts",
+    "./integer": "./src/integer.ts"
+  }
+}
+```
+
+For `import hsl from 'okhsl/integer'`, `src/integer.ts` can be a single re-export from the implementation module used by the root API:
+
+```ts
+export {integer as default} from './encode.ts'
+```
+
+No extra build flags are needed. The default production build writes `./integer` into the publish manifest with its generated JavaScript and declaration targets. Consumers import the public subpath, not a file under `src/` or `dist/`.
+
 ## Build modes and declarations
 
 Production is the default, matching the configured `build_lib` command. `--mode development` or `NODE_ENV=development` produces a readable build with `private: true` under `dist/<name>/development/`. Rebuilding replaces only the selected package and mode.
