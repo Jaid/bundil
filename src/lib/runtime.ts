@@ -42,7 +42,7 @@ export const writeRuntime = async (project: Project, destination: string) => {
   if (options.precompiled) {
     await writePrecompiledEntry(project, destination)
   }
-  const input = Object.fromEntries([...options.precompiled ? [] : entries.values(), ...bins.values()].flatMap(entry => entry.source ? [[entryName(entry.output), entry.source]] : []))
+  const input = Object.fromEntries([...options.precompiled ? [] : entries.values(), ...bins.values()].flatMap(entry => (entry.source ? [[entryName(entry.output), entry.source]] : [])))
   if (!Object.keys(input).length) {
     return
   }

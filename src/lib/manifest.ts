@@ -21,7 +21,10 @@ export const writeManifest = async (project: Project, destination: string, decla
     const types = typesPath && `./${typesPath}`
     packageExports[key] = {
       ...types ? {types} : {},
-      ...entry.source ? {import: runtime, default: runtime} : {},
+      ...entry.source ? {
+        import: runtime,
+        default: runtime,
+      } : {},
     }
     if (key === '.' && types) {
       output.types = types

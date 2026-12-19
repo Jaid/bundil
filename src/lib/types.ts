@@ -41,10 +41,10 @@ export interface Manifest extends Record<string, unknown> {
   dependencies?: Dependencies
   devDependencies?: Dependencies
   exports?: ExportTarget
+  main?: string
   name: string
   optionalDependencies?: Dependencies
   peerDependencies?: Dependencies
-  main?: string
   types?: string
   version: string
 }

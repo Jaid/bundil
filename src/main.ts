@@ -18,7 +18,7 @@ export const bundil = async (options: BundilOptions = {}): Promise<BundilResult>
   const work = await fs.mkdtemp(join(temporary, 'bundil-'))
   const destination = join(work, 'package')
   try {
-    // Give TypeScript and Rolldown a package boundary without the source project's import aliases.
+    // Give TypeScript and Rolldown a package boundary without the source project’s import aliases.
     await Bun.write(join(destination, 'package.json'), '{"type":"module"}')
     await writeRuntime(project, destination)
     const declarations = project.emitDts ? await import('./lib/declarations.ts').then(({writeDeclarations}) => writeDeclarations(project, work, destination)) : undefined

@@ -45,7 +45,7 @@ const resolveTarget = async (target = '.') => {
   }
 }
 interface RuntimeEntry {
-  /** Package-relative output file name, including its extension. */
+  /** package-relative output file name, including its extension */
   output: string
   source: string
 }
@@ -119,11 +119,11 @@ export const resolveProject = async (options: BundilOptions) => {
     const target = runtimeTarget(value)
     const types = exportCondition(value, 'types') ?? target
     if (!key.startsWith('./') || key.includes('*') || !types || !/\.[cm]?[jt]sx?$/u.test(types) || target && !/\.[cm]?[jt]sx?$/u.test(target)) {
-      throw new Error('Expected a concrete ESM or declaration entry for export ' + key + '. Use precompiled mode for an existing export graph.')
+      throw new Error(`Expected a concrete ESM or declaration entry for export ${key}. Use precompiled mode for an existing export graph.`)
     }
-    const output = 'exports/' + key.slice(2) + '.js'
+    const output = `exports/${key.slice(2)}.js`
     if (relativePath(root, inside(root, output)) !== output) {
-      throw new Error('Invalid export path: ' + key)
+      throw new Error(`Invalid export path: ${key}`)
     }
     entries.set(key, {
       output,
@@ -146,17 +146,17 @@ export const resolveProject = async (options: BundilOptions) => {
     })
   }
   if (!entries.size && !bins.size) {
-    throw new Error('No library, declaration or CLI entry found in ' + root)
+    throw new Error(`No library, declaration or CLI entry found in ${root}`)
   }
-  const sourceFiles = [root, ...entries.values().map(entry => entry.types), ...entries.values().flatMap(entry => entry.source ? [entry.source] : []), ...bins.values().map(entry => entry.source)]
-  if (sourceFiles.some(source => isInside(outputFolder, source))) {
+  const sourceFiles = [root, ...entries.values().flatMap(entry => [entry.types, entry.source]), ...bins.values().map(entry => entry.source)]
+  if (sourceFiles.some(source => source && isInside(outputFolder, source))) {
     throw new Error(`Output would overwrite the input package: ${outputFolder}`)
   }
-  const dependencies = new Set([
-    ...Object.keys(options.bundle ? {} : manifest.dependencies ?? {}),
-    ...Object.keys(manifest.optionalDependencies ?? {}),
-    ...Object.keys(manifest.peerDependencies ?? {}),
-  ])
+  const dependencies = new Set(Object.keys({
+    ...options.bundle ? undefined : manifest.dependencies,
+    ...manifest.optionalDependencies,
+    ...manifest.peerDependencies,
+  }))
   const external = (id: string) => id === 'bun' || id.startsWith('bun:') || id.startsWith('node:') || dependencies.has(dependencyName(id))
   const production = mode === 'production'
   const hasDeclarationOnlyEntries = entries.values().some(entry => !entry.source)

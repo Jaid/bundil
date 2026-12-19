@@ -162,7 +162,7 @@ export const emitDeclarationGraph = async (project: Project, folder: string) => 
   }
 }
 
-/** Check the declarations as package files. Errors in the consumer’s installed third-party declarations are unrelated. */
+/** Check the declarations as package files. Errors in installed third-party declarations are unrelated. */
 export const validateDeclarations = (root: string, folder: string, paths: Map<string, string>, options: ts.CompilerOptions) => {
   const program = compiler(root, paths.values().map(path => resolve(folder, path)).toArray(), {
     ...options,

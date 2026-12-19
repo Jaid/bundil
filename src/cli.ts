@@ -48,7 +48,7 @@ Pack a directory, package.json or source entry as dist/<name>/<mode>.
   --bundle                                       bundle regular dependencies
   --terser-strength <auto|true|false|aggressive|max>
   --[no-]emit-dts                                default: enabled in production
-  --dts-strategy <auto|bundle|preserve>           default: bundle with a preserve fallback
+  --dts-strategy <auto|bundle|preserve>          default: bundle with a preserve fallback
   --dts-file-name <file>                         bundled root declarations (default: lib.d.ts)
   --input-file-name <file>                       fallback entry under src/ (default: main.ts)
   --runtime-entry-file <path>                    override the root JavaScript input
