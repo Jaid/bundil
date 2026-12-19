@@ -46,6 +46,5 @@ export interface Manifest extends Record<string, unknown> {
   peerDependencies?: Dependencies
   main?: string
   types?: string
-  typings?: string
   version: string
 }

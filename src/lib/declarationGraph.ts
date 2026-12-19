@@ -169,7 +169,6 @@ export const validateDeclarations = (root: string, folder: string, paths: Map<st
     module: ts.ModuleKind.NodeNext,
     moduleResolution: ts.ModuleResolutionKind.NodeNext,
     paths: undefined,
-    baseUrl: undefined,
     skipLibCheck: false,
     noEmit: true,
   })

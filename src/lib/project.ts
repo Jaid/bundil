@@ -84,7 +84,7 @@ export const resolveProject = async (options: BundilOptions) => {
   const entries = new Map<string, Entry>
   const passthrough: ExportMap = {}
   const explicitRuntime = options.runtimeEntryFile ?? file ?? runtimeTarget(sourceExports['.']) ?? manifest.main
-  const explicitTypes = exportCondition(sourceExports['.'], 'types') ?? manifest.types ?? manifest.typings
+  const explicitTypes = exportCondition(sourceExports['.'], 'types') ?? manifest.types
   const defaultRuntime = join('src', options.inputFileName ?? 'main.ts')
   const fallback = inside(root, defaultRuntime)
   const rootTarget = explicitRuntime ?? (!explicitTypes && !Object.keys(sourceExports).length && !binSources.has(fallback) && await Bun.file(fallback).exists() ? defaultRuntime : undefined)

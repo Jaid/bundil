@@ -8,7 +8,7 @@ import valid from 'semver/functions/valid.js'
 
 import {inside, relativePath} from './paths.ts'
 
-const metadata = ['name', 'version', 'description', 'keywords', 'author', 'contributors', 'maintainers', 'license', 'licenses', 'repository', 'homepage', 'bugs', 'funding', 'engines', 'os', 'cpu', 'libc', 'sideEffects', 'deprecated', 'publishConfig', 'private', 'peerDependenciesMeta'] as const
+const metadata = ['name', 'version', 'description', 'keywords', 'author', 'contributors', 'maintainers', 'license', 'repository', 'homepage', 'bugs', 'funding', 'engines', 'os', 'cpu', 'libc', 'sideEffects', 'deprecated', 'publishConfig', 'private', 'peerDependenciesMeta'] as const
 
 export const writeManifest = async (project: Project, destination: string, declarations?: Awaited<ReturnType<typeof writeDeclarations>>) => {
   const {manifest, options, entries, bins} = project
@@ -52,7 +52,7 @@ export const writeManifest = async (project: Project, destination: string, decla
   }
   if (!project.production) {
     output.private = true
-  } else if (!output.license && !output.licenses) {
+  } else if (!output.license) {
     output.license = 'MIT'
   }
   await Bun.write(join(destination, 'package.json'), `${JSON.stringify(output)}\n`)
