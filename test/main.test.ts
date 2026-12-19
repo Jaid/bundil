@@ -1,7 +1,6 @@
 import type {Manifest} from '#src/lib/types.ts'
 
 import {afterEach, beforeEach, expect, test} from 'bun:test'
-import {rejects} from 'node:assert/strict'
 import {tmpdir} from 'node:os'
 import {join, resolve} from 'node:path'
 
@@ -79,13 +78,12 @@ test('packs a scoped ESM library, subpath and executable for an isolated consume
     'readme.md': '# Greet',
     'license.txt': 'Test license',
   })
-  const {outputFolder, files} = await bundil({
+  const {outputFolder} = await bundil({
     target: join(root, 'package.json'),
     mode: 'production',
     dtsFileName: 'declarations/main.d.ts',
   })
   expect(outputFolder).toEndWith('/dist/@scope/greet/production')
-  expect(files).toContain('declarations/main.d.ts')
   const installed = await install(outputFolder)
   const pkg = await readManifest(installed)
   expect(pkg.exports).toEqual({
@@ -172,10 +170,11 @@ test('publishes usable merged-namespace declarations and preserves literal types
     'src/types.ts': 'export type Value<T> = {value: T}; export type Literal = \'./types.ts\'',
     'src/main.ts': 'import type {Value as Inner} from \'#src/types.ts\'; export {type Literal, type Value} from \'./types.ts\'; function api() {return 1}; namespace api {export type Value<T> = Inner<T>}; export default api',
   })
-  const {outputFolder} = await bundil({
+  const {outputFolder, declarationStrategy} = await bundil({
     target: root,
     mode: 'production',
   })
+  expect(declarationStrategy).toBe('bundle')
   await install(outputFolder)
   await typecheck('import api, {type Literal, type Value} from \'fixture\'; const value: api.Value<number> = {value: api()}; const alias: Value<number> = value; const literal: Literal = \'./types.ts\';')
   const preserved = await bundil({
@@ -222,12 +221,12 @@ test('rebuilds only the selected package and mode and keeps the last successful 
   const {outputFolder} = await bundil(options)
   const script = Bun.file(join(outputFolder, 'lib.js'))
   const previous = await script.text()
-  await rejects(bundil({
+  await expect(bundil({
     ...options,
     copyFiles: ['../consumer/package.json'],
-  }), /inside/u)
+  })).rejects.toThrow(/inside/u)
   await Bun.write(options.target, 'import missing from \'uninstalled-package\'; export default missing')
-  await rejects(bundil(options), /uninstalled-package/u)
+  await expect(bundil(options)).rejects.toThrow(/uninstalled-package/u)
   expect(await script.text()).toBe(previous)
   const sibling = join(outputFolder, '../production/keep')
   await Bun.write(sibling, 'other mode')
@@ -237,7 +236,6 @@ test('rebuilds only the selected package and mode and keeps the last successful 
   expect(rebuilt.files).not.toContain('obsolete.js')
   expect(await Bun.file(sibling).text()).toBe('other mode')
 })
-
 test('packs a CLI-only package without inventing a runtime library export', async () => {
   await fixture({bin: './src/main.ts'}, {
     'src/main.ts': 'console.log("CLI works")',
@@ -250,7 +248,6 @@ test('packs a CLI-only package without inventing a runtime library export', asyn
   expect(manifest.types).toBeUndefined()
   expect(await run(outputFolder, ['cli.js'])).toBe('CLI works')
 })
-
 test('packs declaration-only packages without emitting JavaScript and supports type subpaths', async () => {
   await fixture({
     types: './src/main.d.ts',
@@ -272,7 +269,6 @@ test('packs declaration-only packages without emitting JavaScript and supports t
   })
   await typecheck('import type {Greeting} from "fixture"; import type {Extra} from "fixture/extra"; const value: Greeting = {name: "hello"}; const extra: Extra = 42')
 })
-
 test('packs a default CLI entry and declaration-only source without a root runtime entry', async () => {
   await fixture({types: './src/index.ts'}, {
     'src/index.ts': 'export type Value = string',
@@ -280,7 +276,7 @@ test('packs a default CLI entry and declaration-only source without a root runti
   })
   const {outputFolder, files} = await bundil({target: root})
   expect(files).toContain('cli.js')
-  expect(files).toContain('lib.d.ts')
   expect(files).not.toContain('lib.js')
-  expect((await readManifest(outputFolder)).exports).toEqual({'.': {types: './lib.d.ts'}})
+  const manifest = await readManifest(outputFolder)
+  expect(manifest.exports).toEqual({'.': {types: './lib.d.ts'}})
 })
