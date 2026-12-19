@@ -35,7 +35,6 @@ Run `bun pm pack` or `bun publish` **inside that directory**. Build scripts, dev
 - `bundil` builds the current package. The optional target can be a directory, its `package.json` or a specific source file. Relative output and copy paths are resolved from the target package, regardless of the invoking directory.
 - For the root entry, bundil uses the string, `import` or `default` target from `exports`, falling back to `src/main.ts`. A source-file target overrides it. Concrete JS/TS subpath exports get their own runtime and type entries. Rolldown resolves package `imports` such as `#src/*` during the build.
 - A declared `bin` is built alongside the library. Without one, `src/cli.ts` is picked up automatically. The primary executable is `cli.js`; its shebang is preserved, defaulting to `#!/usr/bin/env bun` when absent.
-- Regular, optional and peer dependencies (including subpaths) stay external by default. `--bundle` inlines regular dependencies; peers and optional dependencies stay external. A dependency still referenced by the published types stays in the manifest.
 
 CLI-only packages need only a `bin` entry (or a `src/cli.ts` or `src/cli.js` file); they do not get a fabricated library export. Declaration-only packages can specify `types` or a types-only conditional export, including subpaths. They produce declaration files without JavaScript entry points.
 
@@ -59,6 +58,20 @@ export {integer as default} from './encode.ts'
 ```
 
 No extra build flags are needed. The default production build writes `./integer` into the publish manifest with its generated JavaScript and declaration targets. Consumers import the public subpath, not a file under `src/` or `dist/`.
+
+## Dependencies
+
+The manifest field of a package decides whether Bundil imports it at runtime or builds it into the package:
+
+| Field | Runtime code | Publish manifest |
+|---|---|---|
+| `dependencies` | imported, inlined with `--bundle` | kept, removed with `--bundle` |
+| `optionalDependencies`, `peerDependencies` | imported | kept |
+| `devDependencies` | inlined | omitted |
+
+Subpaths like `math/time` follow their package. To bake a package into the build, so that consumers don’t install it and its updates can’t change your package unnoticed, add it to `devDependencies`. Tree shaking keeps only what the runtime code uses. An import of a package that `package.json` doesn’t declare fails the build, because it would be inlined at whatever version happens to be installed. Packages that an inlined package imports don’t need declaring.
+
+Bundled declarations inline the types of inlined packages as well, so the public types can use them freely. Preserved declarations can only import them, so a package they import becomes a dependency of the published package, and Bundil warns about it. This also applies when `--dts-strategy auto` falls back to preserved declarations.
 
 ## Build modes and declarations
 
@@ -89,11 +102,11 @@ Copied files retain their bytes by default. `--optimize-copied-scripts` applies 
 ```ts
 import bundil from 'bundil'
 
-const {outputFolder, files, declarationStrategy} = await bundil({
+const {outputFolder, files, inlinedPackages, declarationStrategy} = await bundil({
   target: '../make-argv',
   mode: 'production',
   terserStrength: 'max',
 })
 ```
 
-`outputFolder` is absolute; `files` contains sorted package-relative paths. `declarationStrategy` is `bundle`, `preserve` or `undefined` when generation was skipped. `BundilOptions` also accepts Rolldown input `plugins` and compile-time `define` replacements for the runtime build. Run `bunx bundil --help` for the CLI options. Both kebab-case and the `build_lib` camelCase spellings are accepted.
+`outputFolder` is absolute; `files` contains sorted package-relative paths. `inlinedPackages` lists the packages that the runtime build bundled instead of importing, including the ones that inlined packages pulled in; `--verbose` prints them too. `declarationStrategy` is `bundle`, `preserve` or `undefined` when generation was skipped. `BundilOptions` also accepts Rolldown input `plugins` and compile-time `define` replacements for the runtime build. Run `bunx bundil --help` for the CLI options. Both kebab-case and the `build_lib` camelCase spellings are accepted.
