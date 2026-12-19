@@ -8,7 +8,7 @@ export const minify = async (code: string, strength: Project['strength'], module
   const aggressive = strength === 'aggressive' || strength === 'max'
   const result = await terser(code, {
     module,
-    ecma: 2020,
+    ecma: 2025,
     compress: {
       passes: 100,
       pure_new: aggressive,
