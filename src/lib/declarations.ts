@@ -31,7 +31,7 @@ export const writeDeclarations = async (project: Project, work: string, destinat
     }
     let imports: Set<string> | undefined
     try {
-      const input = Object.fromEntries([...paths].map(([key, path]) => [entryName(project.entries.get(key)!.output), join(graph, path)]))
+      const input = Object.fromEntries([...paths].map(([key, path]) => [bundledPaths.get(key)!.replace(/\.d\.ts$/u, ''), join(graph, path)]))
       await build({
         ...rolldownInput(project),
         external: id => project.external(id) && !inlineTypeLibraries.has(dependencyName(id)),
@@ -45,7 +45,7 @@ export const writeDeclarations = async (project: Project, work: string, destinat
         output: {
           dir: bundled,
           format: 'es',
-          entryFileNames: chunk => (chunk.name === 'lib' ? rootName : '[name].d.ts'),
+          entryFileNames: '[name].d.ts',
           chunkFileNames: 'chunks/[name]-[hash].d.ts',
         },
       })
