@@ -73,7 +73,7 @@ test('packs a scoped ESM library, subpath and executable for an isolated consume
   }, {
     'lib/index.tsx': 'import style from \'./style.css\' with {type: \'text\'}\nimport {greet} from \'#lib/greet.ts\'\nexport {greet as default}\nexport const text: string = style\nexport type {Greeting} from \'#lib/greet.ts\'',
     'lib/greet.ts': 'export type Greeting = {name: string}; export const greet = ({name}: Greeting) => `Hello ${name}!`',
-    'lib/again.ts': 'export {greet as again} from \'#lib/greet.ts\'',
+    'lib/again.ts': 'export {greet as default, greet as again} from \'#lib/greet.ts\'',
     'lib/style.css': 'body { color: red }',
     'commands/greet.ts': '#!/usr/bin/env bun\nimport greet from \'../lib/index.tsx\'\nconsole.log(greet({name: \'CLI\'}))',
     'readme.md': '# Greet',
@@ -88,11 +88,18 @@ test('packs a scoped ESM library, subpath and executable for an isolated consume
   expect(files).toContain('declarations/main.d.ts')
   const installed = await install(outputFolder)
   const pkg = await readManifest(installed)
-  expect(pkg.exports).toMatchObject({'.': {
-    types: './declarations/main.d.ts',
-    import: './lib.js',
-    default: './lib.js',
-  }})
+  expect(pkg.exports).toEqual({
+    '.': {
+      types: './declarations/main.d.ts',
+      import: './lib.js',
+      default: './lib.js',
+    },
+    './again': {
+      types: './exports/again.d.ts',
+      import: './exports/again.js',
+      default: './exports/again.js',
+    },
+  })
   expect(pkg.bin).toBe('./cli.js')
   expect(pkg.sideEffects).toBe(false)
   for (const field of ['files', 'imports', 'scripts', 'devDependencies', 'private']) {
@@ -106,8 +113,8 @@ test('packs a scoped ESM library, subpath and executable for an isolated consume
     expect(stats.mode & 0o111).toBe(0o111)
   }
   expect(await run(consumer, [join(installed, 'cli.js')])).toBe('Hello CLI!')
-  expect(await run(consumer, ['-e', 'import greet, {text} from \'@scope/greet\'; import {again} from \'@scope/greet/again\'; console.log(greet === again, text)'])).toBe('true body { color: red }')
-  await typecheck('import greet, {type Greeting} from \'@scope/greet\'; import {again} from \'@scope/greet/again\'; const who: Greeting = {name: \'consumer\'}; const message: string = again(who) + greet(who);')
+  expect(await run(consumer, ['-e', 'import greet, {text} from \'@scope/greet\'; import subpath, {again} from \'@scope/greet/again\'; console.log(greet === subpath && subpath === again, text)'])).toBe('true body { color: red }')
+  await typecheck('import greet, {type Greeting} from \'@scope/greet\'; import subpath, {again} from \'@scope/greet/again\'; const who: Greeting = {name: \'consumer\'}; const message: string = subpath(who) + again(who) + greet(who);')
 }, 30_000)
 test('matches dependency subpaths and bundles only regular dependencies on request', async () => {
   await fixture({
