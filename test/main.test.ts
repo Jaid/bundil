@@ -1,6 +1,6 @@
 import type {Manifest} from '#src/lib/types.ts'
 
-import {afterEach, beforeEach, expect, test} from 'bun:test'
+import {afterEach, beforeEach, expect, spyOn, test} from 'bun:test'
 import {tmpdir} from 'node:os'
 import {join, resolve} from 'node:path'
 
@@ -141,6 +141,7 @@ test('matches dependency subpaths and bundles only regular dependencies on reque
     target: root,
     mode: 'development',
   })
+  expect(external.inlinedPackages).toEqual([])
   const manifest = await readManifest(external.outputFolder)
   expect(manifest).toMatchObject({
     private: true,
@@ -158,12 +159,58 @@ test('matches dependency subpaths and bundles only regular dependencies on reque
     emitDts: false,
     laxVersions: false,
   })
+  expect(bundled.inlinedPackages).toEqual(['@scope/value'])
   const installed = await install(bundled.outputFolder)
   const bundledManifest = await readManifest(installed)
   expect(bundledManifest).not.toHaveProperty('dependencies')
   expect(bundledManifest.optionalDependencies?.optional).toBe('2.0.0-beta.1')
   expect(bundledManifest.peerDependencies?.peer).toBe('~1.2.0')
   expect(await run(consumer, [join(installed, 'cli.js')])).toBe('7')
+}, 30_000)
+test('inlines development dependencies with their types and refuses undeclared packages', async () => {
+  await fixture({devDependencies: {'@scope/curve': '1.0.0'}}, {
+    'src/main.ts': 'import {curve, type Curve} from \'@scope/curve\'; export const square: Curve = curve',
+    'node_modules/@scope/curve/package.json': JSON.stringify({
+      name: '@scope/curve',
+      type: 'module',
+      exports: {'.': {
+        types: './main.d.ts',
+        default: './main.js',
+      }},
+    }),
+    'node_modules/@scope/curve/main.js': 'export const curve = t => t * t',
+    'node_modules/@scope/curve/main.d.ts': 'export type Curve = (t: number) => number; export declare const curve: Curve',
+    'node_modules/stray/package.json': JSON.stringify({
+      name: 'stray',
+      type: 'module',
+      exports: './main.js',
+    }),
+    'node_modules/stray/main.js': 'export default 1',
+  })
+  const {outputFolder, inlinedPackages} = await bundil({
+    target: root,
+    mode: 'production',
+  })
+  expect(inlinedPackages).toEqual(['@scope/curve'])
+  const installed = await install(outputFolder)
+  expect(await readManifest(installed)).not.toHaveProperty('dependencies')
+  expect(await run(consumer, ['-e', 'import {square} from \'fixture\'; console.log(square(3))'])).toBe('9')
+  await typecheck('import {square} from \'fixture\'; const value: number = square(2);')
+  const warn = spyOn(console, 'warn').mockImplementation(() => {})
+  try {
+    const preserved = await bundil({
+      target: root,
+      mode: 'production',
+      dtsStrategy: 'preserve',
+    })
+    const manifest = await readManifest(preserved.outputFolder)
+    expect(manifest.dependencies).toEqual({'@scope/curve': '^1.0.0'})
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('@scope/curve'))
+  } finally {
+    warn.mockRestore()
+  }
+  await Bun.write(join(root, 'src/main.ts'), 'import stray from \'stray\'; export default stray')
+  await expect(bundil({target: root})).rejects.toThrow(/stray/u)
 }, 30_000)
 test('publishes usable merged-namespace declarations and preserves literal types when rewriting aliases', async () => {
   await fixture({imports: {'#src/*': './src/*'}}, {

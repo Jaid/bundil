@@ -20,7 +20,7 @@ export const bundil = async (options: BundilOptions = {}): Promise<BundilResult>
   try {
     // Give TypeScript and Rolldown a package boundary without the source project’s import aliases.
     await Bun.write(join(destination, 'package.json'), '{"type":"module"}')
-    await writeRuntime(project, destination)
+    const inlinedPackages = await writeRuntime(project, destination)
     const declarations = project.emitDts ? await import('./lib/declarations.ts').then(({writeDeclarations}) => writeDeclarations(project, work, destination)) : undefined
     await copyPackageFiles(project, destination)
     await writeManifest(project, destination, declarations)
@@ -33,6 +33,7 @@ export const bundil = async (options: BundilOptions = {}): Promise<BundilResult>
     return {
       outputFolder: slash(project.outputFolder),
       files,
+      inlinedPackages,
       declarationStrategy: declarations?.strategy,
     }
   } finally {

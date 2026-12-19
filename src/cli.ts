@@ -58,7 +58,7 @@ Pack a directory, package.json or source entry as dist/<name>/<mode>.
   --no-lax-versions                              keep exact dependency versions
   --bun-exclusive                                resolve Bun exports and disable Deno branches
   --platform <name|native>  --arch <name|native> specialize runtime platform or architecture
-  -v, --verbose                                  list package files
+  -v, --verbose                                  list package files and inlined packages
   -V, --version                                  print bundil’s version
   -h, --help                                     show this help
 
@@ -106,6 +106,9 @@ const run = async () => {
   console.log(result.outputFolder)
   if (verbose) {
     console.log(result.files.join('\n'))
+    if (result.inlinedPackages.length) {
+      console.log(`inlined packages: ${result.inlinedPackages.join(', ')}`)
+    }
   }
 }
 try {

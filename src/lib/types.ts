@@ -30,6 +30,7 @@ export interface BundilOptions {
 export interface BundilResult {
   declarationStrategy?: Exclude<DeclarationStrategy, 'auto'>
   files: Array<string>
+  inlinedPackages: Array<string>
   outputFolder: string
 }
 

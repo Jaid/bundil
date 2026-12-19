@@ -38,11 +38,17 @@ export const writeManifest = async (project: Project, destination: string, decla
     output.bin = typeof manifest.bin === 'string' ? './cli.js' : Object.fromEntries([...bins].map(([name, entry]) => [name, `./${entry.output}`]))
   }
   const dependencies: Dependencies = options.bundle ? {} : {...manifest.dependencies}
+  const typeDependencies: Array<string> = []
   for (const name of declarations?.imports ?? []) {
     const version = manifest.dependencies?.[name] ?? manifest.devDependencies?.[name]
-    if (version && !Object.hasOwn(manifest.peerDependencies ?? {}, name) && !Object.hasOwn(manifest.optionalDependencies ?? {}, name)) {
-      dependencies[name] = version
+    if (!version || Object.hasOwn(dependencies, name) || Object.hasOwn(manifest.peerDependencies ?? {}, name) || Object.hasOwn(manifest.optionalDependencies ?? {}, name)) {
+      continue
     }
+    dependencies[name] = version
+    typeDependencies.push(name)
+  }
+  if (typeDependencies.length) {
+    console.warn(`The published declarations import ${typeDependencies.toSorted().join(', ')}, so the manifest lists them as dependencies.`)
   }
   for (const [field, versions] of Object.entries({
     dependencies,
