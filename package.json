@@ -24,9 +24,12 @@
     "test": "bun test --max-concurrency 1 ./test",
     "typecheck": "tsc --noEmit"
   },
+  "overrides": {
+    "katex": "0.19.4"
+  },
   "dependencies": {
     "fs-extra": "11.4.1",
-    "rolldown": "1.5.1",
+    "rolldown": "1.6.0",
     "rolldown-plugin-dts": "0.31.3",
     "semver": "7.8.6",
     "terser": "5.51.4",
@@ -34,7 +37,7 @@
   },
   "devDependencies": {
     "eslint": "10.17.0",
-    "eslint-config-jaid": "39.0.1",
+    "eslint-config-jaid": "40.0.0",
     "tsconfig-jaid-bun": "16.0.0",
     "@types/bun": "1.5.0",
     "@types/fs-extra": "11.0.4",
