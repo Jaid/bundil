@@ -44,12 +44,12 @@ const help = `bundil [target] [options]
 Pack a directory, package.json or source entry as dist/<name>/<mode>.
 
   --target <path>                                alternative to the positional target
-  --mode <production|development>                 default: production unless NODE_ENV=development
+  --mode <production|development>                default: production unless NODE_ENV=development
   --output-folder <path>                         base directory, relative to target (default: dist)
   --bundle                                       bundle regular dependencies
   --terser-strength <auto|true|false|aggressive|max>
   --[no-]emit-dts                                default: enabled in production
-  --dts-strategy <auto|bundle|preserve>           default: bundle with a preserve fallback
+  --dts-strategy <auto|bundle|preserve>          default: bundle with a preserve fallback
   --dts-file-name <file>                         bundled root declarations (default: lib.d.ts)
   --input-file-name <file>                       fallback entry under src/ (default: main.ts)
   --runtime-entry-file <path>                    override the root JavaScript input
@@ -58,7 +58,7 @@ Pack a directory, package.json or source entry as dist/<name>/<mode>.
   --optimize-copied-scripts                      also minify copied JavaScript
   --no-lax-versions                              keep exact dependency versions
   --bun-exclusive                                resolve Bun exports and disable Deno branches
-  --platform <name|native>  --arch <name|native>  specialize runtime platform or architecture
+  --platform <name|native>  --arch <name|native> specialize runtime platform or architecture
   -v, --verbose                                  list package files and inlined packages
   -V, --version                                  print bundil’s version
   -h, --help                                     show this help`

@@ -33,7 +33,7 @@ Run `bun pm pack` or `bun publish` **inside that directory**. Build scripts, dev
 ## Entry points
 
 - `bundil` builds the current package. The optional target can be a directory, its `package.json` or a specific source file. Relative output and copy paths are resolved from the target package, regardless of the invoking directory.
-- For the root entry, bundil uses the string, `import` or `default` target from `exports`, falling back to `src/main.ts`. A source-file target overrides it. Concrete JS/TS subpath exports get their own runtime and type entries. Rolldown resolves package `imports` such as `#src/*` during the build.
+- For the root entry, Bundil uses the string, `import` or `default` target from `exports`. Without `exports`, it uses `main` or looks for `src/main.ts`. A source-file target overrides the manifest. Concrete JS/TS subpath exports get their own runtime and type entries. Rolldown resolves package `imports` such as `#src/*` during the build.
 - A declared `bin` is built alongside the library. Without one, `src/cli.ts` is picked up automatically. The primary executable is `cli.js`; its shebang is preserved, defaulting to `#!/usr/bin/env bun` when absent.
 
 CLI-only packages need only a `bin` entry (or a `src/cli.ts` or `src/cli.js` file); they do not get a fabricated library export. Declaration-only packages can specify `types` or a types-only conditional export, including subpaths. They produce declaration files without JavaScript entry points.
@@ -69,7 +69,7 @@ The manifest field of a package decides whether Bundil imports it at runtime or 
 | `optionalDependencies`, `peerDependencies` | imported | kept |
 | `devDependencies` | inlined | omitted |
 
-Subpaths like `math/time` follow their package. To bake a package into the build, so that consumers don’t install it and its updates can’t change your package unnoticed, add it to `devDependencies`. Tree shaking keeps only what the runtime code uses. An import of a package that `package.json` doesn’t declare fails the build, because it would be inlined at whatever version happens to be installed. Packages that an inlined package imports don’t need declaring.
+Subpaths like `math/time` follow their package. To bake a package into the build, so that consumers don’t install it and its updates can’t change your package unnoticed, add it to `devDependencies`. Tree shaking keeps only what the runtime code uses. A runtime import of a package that `package.json` doesn’t declare fails the build, because it would be inlined at whatever version happens to be installed. Packages that an inlined package imports don’t need declaring.
 
 Bundled declarations follow the same rules as runtime code, even for type-only libraries. For example, a peer dependency stays external so consumers share its type identity.
 
@@ -111,4 +111,4 @@ const {outputFolder, files, inlinedPackages, declarationStrategy} = await bundil
 })
 ```
 
-`outputFolder` is absolute; `files` contains sorted package-relative paths. `inlinedPackages` lists the packages that the runtime build bundled instead of importing, including the ones that inlined packages pulled in; `--verbose` prints them too. `declarationStrategy` is `bundle`, `preserve` or `undefined` when generation was skipped. `BundilOptions` also accepts Rolldown input `plugins` and compile-time `define` replacements for the runtime build. Run `bunx bundil --help` for the CLI options.Use kebab-case for CLI flags and camelCase for API options.
+`outputFolder` is absolute; `files` contains sorted package-relative paths. `inlinedPackages` lists the packages that the runtime build bundled instead of importing, including the ones that inlined packages pulled in; `--verbose` prints them too. `declarationStrategy` is `bundle`, `preserve` or `undefined` when generation was skipped. `BundilOptions` also accepts Rolldown input `plugins` and compile-time `define` replacements for the runtime build. Run `bunx bundil --help` for the CLI options. Use kebab-case for CLI flags and camelCase for API options.
