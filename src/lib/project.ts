@@ -5,7 +5,7 @@ import {basename, dirname, extname, join, resolve} from 'node:path'
 import fs from 'fs-extra'
 
 import {parseMode, parseStrategy, parseStrength} from './options.ts'
-import {inside, isInside, relativePath} from './paths.ts'
+import {inside, isDeclaration, isInside, relativePath} from './paths.ts'
 
 const exportCondition = (entry: ExportTarget | undefined, condition: string) => {
   if (typeof entry !== 'object' || !entry || Array.isArray(entry)) {
@@ -14,7 +14,6 @@ const exportCondition = (entry: ExportTarget | undefined, condition: string) => 
   const value = entry[condition]
   return typeof value === 'string' ? value : undefined
 }
-const isDeclaration = (file: string) => /\.d\.[cm]?ts$/u.test(file)
 const runtimeTarget = (entry?: ExportTarget) => (typeof entry === 'string' ? entry : exportCondition(entry, 'import') ?? exportCondition(entry, 'default'))
 const exportMap = (field?: ExportTarget): ExportMap => {
   if (typeof field === 'object' && field && !Array.isArray(field) && Object.keys(field).some(key => key.startsWith('.'))) {
@@ -45,7 +44,6 @@ const resolveTarget = async (target = '.') => {
   }
 }
 interface RuntimeEntry {
-  /** package-relative output file name, including its extension */
   output: string
   source: string
 }
@@ -169,7 +167,6 @@ export const resolveProject = async (options: BundilOptions) => {
     root,
     outputFolder,
     manifest,
-    mode,
     entries,
     bins,
     passthrough,

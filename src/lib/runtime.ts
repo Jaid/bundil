@@ -10,7 +10,6 @@ import {minify} from './minify.ts'
 import {modulePath, relativePath} from './paths.ts'
 import {entryName} from './project.ts'
 
-/** the name of the installed package that contains a module, if any */
 const packageOf = (root: string, id: string) => {
   if (!isAbsolute(id)) {
     return
@@ -22,7 +21,6 @@ const packageOf = (root: string, id: string) => {
   }
   return segments.slice(index + 1, segments[index + 1]?.startsWith('@') ? index + 3 : index + 2).join('/')
 }
-/** Records every bundled package and whether the package’s own source imports it directly. */
 const collectPackages = (root: string, packages: Map<string, boolean>): Plugin => {
   const owners = new Map<string, string>
   const ownerOf = (folder: string): string => {
@@ -81,7 +79,6 @@ const writePrecompiledEntry = async (project: Project, destination: string) => {
   }
 }
 
-/** Returns the sorted names of the packages that were bundled instead of imported at runtime. */
 export const writeRuntime = async (project: Project, destination: string) => {
   const {root, manifest, options, entries, bins, production, strength} = project
   if (options.precompiled) {
@@ -100,7 +97,6 @@ export const writeRuntime = async (project: Project, destination: string) => {
   }
   if (options.platform) {
     define['process.platform'] = JSON.stringify(options.platform === 'native' ? process.platform : options.platform)
-    define['process.env.GRACEFUL_FS_PLATFORM'] = define['process.platform']
   }
   if (options.arch) {
     define['process.arch'] = JSON.stringify(options.arch === 'native' ? process.arch : options.arch)
@@ -128,18 +124,18 @@ export const writeRuntime = async (project: Project, destination: string) => {
       }] : [],
     },
   })
-  // An undeclared package would be built in at whatever version happens to be installed.
   const undeclared = packages.entries().filter(([name, direct]) => direct && !Object.hasOwn(manifest.dependencies ?? {}, name) && !Object.hasOwn(manifest.devDependencies ?? {}, name)).map(([name]) => name).toArray()
   if (undeclared.length) {
     throw new Error(`Undeclared packages would be inlined: ${undeclared.toSorted().join(', ')}. Add them to devDependencies to inline them or to dependencies to keep them external.`)
   }
   for (const output of new Set(bins.values().map(entry => entry.output))) {
-    const file = Bun.file(join(destination, output))
+    const path = join(destination, output)
+    const file = Bun.file(path)
     const script = await file.text()
     if (!script.startsWith('#!')) {
       await Bun.write(file, `#!/usr/bin/env bun\n${script}`)
     }
-    await fs.chmod(file.name!, 0o755)
+    await fs.chmod(path, 0o755)
   }
   return packages.keys().toArray().toSorted()
 }

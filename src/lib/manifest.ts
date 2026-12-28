@@ -6,7 +6,7 @@ import {join} from 'node:path'
 
 import valid from 'semver/functions/valid.js'
 
-import {inside, relativePath} from './paths.ts'
+import {inside, isDeclaration, relativePath} from './paths.ts'
 
 const metadata = ['name', 'version', 'description', 'keywords', 'author', 'contributors', 'maintainers', 'license', 'repository', 'homepage', 'bugs', 'funding', 'engines', 'os', 'cpu', 'libc', 'sideEffects', 'deprecated', 'publishConfig', 'private', 'peerDependenciesMeta'] as const
 
@@ -17,7 +17,7 @@ export const writeManifest = async (project: Project, destination: string, decla
   const packageExports: ExportMap = {}
   for (const [key, entry] of entries) {
     const runtime = `./${entry.output}`
-    const typesPath = declarations?.paths.get(key) ?? (options.precompiled && /\.d\.[cm]?ts$/u.test(entry.types) ? relativePath(project.root, entry.types) : undefined)
+    const typesPath = declarations?.paths.get(key) ?? (options.precompiled && isDeclaration(entry.types) ? relativePath(project.root, entry.types) : undefined)
     const types = typesPath && `./${typesPath}`
     packageExports[key] = {
       ...types ? {types} : {},

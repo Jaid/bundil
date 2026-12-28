@@ -16,8 +16,12 @@ export const copyPackageFiles = async (project: Project, destination: string) =>
       await fs.copy(join(root, file), join(destination, output))
     }
   }
+  const paths = typeof options.copyFiles === 'string' ? [options.copyFiles] : options.copyFiles
+  if (!paths?.length) {
+    return
+  }
+  const runtime = options.precompiled && project.entries.get('.')?.source
   const seen = new Set<string>
-  const runtime = options.precompiled && project.entries.get('.')!.source
   const copy = async (source: string) => {
     if (source === runtime || seen.has(source)) {
       return
@@ -44,10 +48,10 @@ export const copyPackageFiles = async (project: Project, destination: string) =>
       await fs.copy(source, target)
     }
   }
-  const paths = typeof options.copyFiles === 'string' ? [options.copyFiles] : options.copyFiles ?? []
+  const realRoot = await fs.realpath(root)
   for (const path of paths) {
     const source = inside(root, path)
-    if (!isInside(await fs.realpath(root), await fs.realpath(source)) || isInside(source, dirname(destination)) || isInside(source, project.outputFolder)) {
+    if (!isInside(realRoot, await fs.realpath(source)) || isInside(source, dirname(destination)) || isInside(source, project.outputFolder)) {
       throw new Error(`Cannot copy ${source} into the package`)
     }
     await copy(source)

@@ -2,6 +2,7 @@ import {dirname, isAbsolute, relative, resolve} from 'node:path'
 
 export const slash = (path: string) => path.replaceAll('\\', '/')
 export const relativePath = (folder: string, file: string) => slash(relative(folder, file))
+export const isDeclaration = (file: string) => /\.d\.[cm]?ts$/u.test(file)
 export const isInside = (folder: string, file: string) => {
   const path = relativePath(folder, file)
   return path !== '..' && !path.startsWith('../') && !isAbsolute(path)

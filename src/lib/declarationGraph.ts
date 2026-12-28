@@ -4,11 +4,10 @@ import {dirname, join, resolve} from 'node:path'
 
 import ts from 'typescript'
 
-import {inside, isInside, modulePath, relativePath} from './paths.ts'
+import {inside, isDeclaration, isInside, modulePath, relativePath} from './paths.ts'
 import {dependencyName} from './project.ts'
 
-const declaration = /\.d\.[cm]?ts$/u
-const toDeclaration = (file: string) => (declaration.test(file) ? file : file.replace(/\.([cm]?)[jt]sx?$/u, '.d.$1ts'))
+const toDeclaration = (file: string) => (isDeclaration(file) ? file : file.replace(/\.([cm]?)[jt]sx?$/u, '.d.$1ts'))
 const local = (root: string, file: string) => isInside(root, file) && !relativePath(root, file).split('/').includes('node_modules')
 const diagnostics = (items: ReadonlyArray<ts.Diagnostic>) => ts.formatDiagnostics(items, {
   getCurrentDirectory: () => ts.sys.getCurrentDirectory(),
@@ -40,7 +39,7 @@ const visitSpecifiers = (file: ts.SourceFile, callback: (specifier: ts.StringLit
   }
   visit(file)
 }
-/** Rewrite only module specifiers, including import types. A public string-literal type like './file.ts' is data. */
+// A literal like './file.ts' can also be a public type, not a module specifier.
 const rewriteSpecifiers = (text: string, source: string, root: string, options: ts.CompilerOptions, cache: ts.ModuleResolutionCache, include: (file: string) => void) => {
   const file = ts.createSourceFile(toDeclaration(source), text, ts.ScriptTarget.Latest, true)
   const edits: Array<{
@@ -85,7 +84,6 @@ const compiler = (root: string, roots: Array<string>, options: ts.CompilerOption
   return ts.createProgram(roots, options, host)
 }
 
-/** Emit once. Both the bundler and the preserve fallback consume this same relocatable graph. */
 export const emitDeclarationGraph = async (project: Project, folder: string) => {
   const {root, entries} = project
   const parsed = compilerConfig(project)
@@ -115,7 +113,7 @@ export const emitDeclarationGraph = async (project: Project, folder: string) => 
     }
   }
   for (const file of parsed.fileNames) {
-    if (declaration.test(file) && local(root, file) && !isInside(join(root, 'temp'), file) && !isInside(project.outputFolder, file)) {
+    if (isDeclaration(file) && local(root, file) && !isInside(join(root, 'temp'), file) && !isInside(project.outputFolder, file)) {
       roots.add(file)
     }
   }
@@ -162,7 +160,6 @@ export const emitDeclarationGraph = async (project: Project, folder: string) => 
   }
 }
 
-/** Check the declarations as package files. Errors in installed third-party declarations are unrelated. */
 export const validateDeclarations = (root: string, folder: string, paths: Map<string, string>, options: ts.CompilerOptions) => {
   const program = compiler(root, paths.values().map(path => resolve(folder, path)).toArray(), {
     ...options,
@@ -179,6 +176,7 @@ export const validateDeclarations = (root: string, folder: string, paths: Map<st
       throw new Error(`Missing declaration entry: ${path}`)
     }
   }
+  // Installed third-party declarations can have unrelated errors.
   for (const file of program.getSourceFiles()) {
     if (!isInside(folder, file.fileName)) {
       continue
