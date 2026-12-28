@@ -233,7 +233,7 @@ test('publishes usable merged-namespace declarations and preserves literal types
   expect(await Bun.file(join(preserved.outputFolder, pkg.types!)).text()).not.toContain('#src/')
   expect(preserved.declarationStrategy).toBe('preserve')
 }, 30_000)
-test('accepts the precompiled build_lib command line and retains relocatable assets, subpaths and declarations', async () => {
+test('packages precompiled assets, subpaths and declarations through the CLI', async () => {
   await fixture({exports: {
     '.': {
       types: './types/main.d.ts',
@@ -251,7 +251,7 @@ test('accepts the precompiled build_lib command line and retains relocatable ass
     'types/main.d.ts': 'export {default} from \'./extra.js\'; export declare const named: \'named\'',
     'types/extra.d.ts': 'declare const value: \'precompiled\'; export default value',
   })
-  const result = await run(workspace, [cli, 'project', '--runtimeEntryFile', 'src/main.js', '--precompiled', '--no-emitDts', '--copyFiles', 'src', '--copyFiles', 'assets', '--copy-files', 'types', '--optimizeCopiedScripts', '--terser-strength', 'aggressive', '--mode', 'production', '--outputFolder', '../dist'])
+  const result = await run(workspace, [cli, 'project', '--runtime-entry-file', 'src/main.js', '--precompiled', '--no-emit-dts', '--copy-files', 'src', '--copy-files', 'assets', '--copy-files', 'types', '--optimize-copied-scripts', '--terser-strength', 'aggressive', '--mode', 'production', '--output-folder', '../dist'])
   expect(result).toEndWith('/dist/fixture/production')
   const installed = await install(result)
   expect(await Bun.file(join(installed, 'assets/value.js')).text()).not.toContain('Remove this comment')
