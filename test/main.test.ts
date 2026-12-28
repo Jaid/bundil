@@ -21,6 +21,7 @@ test('packs a scoped ESM library, subpath and executable for an isolated consume
     scripts: {build: 'bundil'},
     files: ['lib'],
     sideEffects: false,
+    license: 'Apache-2.0',
   }, {
     'lib/index.tsx': 'import style from \'./style.css\' with {type: \'text\'}\nimport {greet} from \'#lib/greet.ts\'\nexport {greet as default}\nexport const text: string = style\nexport type {Greeting} from \'#lib/greet.ts\'',
     'lib/greet.ts': 'export type Greeting = {name: string}; export const greet = ({name}: Greeting) => `Hello ${name}!`',
@@ -40,6 +41,7 @@ test('packs a scoped ESM library, subpath and executable for an isolated consume
   expect(pkg.types).toBe('./declarations/main.d.ts')
   expect(pkg.bin).toBe('./cli.js')
   expect(pkg.sideEffects).toBe(false)
+  expect(pkg.license).toBe('Apache-2.0')
   for (const field of ['files', 'imports', 'scripts', 'devDependencies', 'private']) {
     expect(pkg).not.toHaveProperty(field)
   }
@@ -102,6 +104,7 @@ test('matches dependency subpaths and bundles only regular dependencies on reque
   expect(bundled.inlinedPackages).toEqual(['@scope/value'])
   const {installed, pkg: bundledManifest} = await install(bundled.outputFolder)
   expect(bundledManifest).not.toHaveProperty('dependencies')
+  expect(bundledManifest).not.toHaveProperty('license')
   expect(bundledManifest.optionalDependencies?.optional).toBe('2.0.0-beta.1')
   expect(bundledManifest.peerDependencies?.peer).toBe('~1.2.0')
   expect(await run(consumer, [join(installed, 'cli.js')])).toBe('7')

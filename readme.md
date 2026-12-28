@@ -28,7 +28,7 @@ README.md      from readme.md, if present
 LICENSE        from license.txt or LICENSE, if present
 ```
 
-Run `bun pm pack` or `bun publish` **inside that directory**. Build scripts, development dependencies and source-only import aliases are omitted from the publish manifest. Metadata such as `sideEffects`, `engines`, `funding` and `peerDependenciesMeta` is retained. Exact runtime dependency versions get a caret unless you pass `--no-lax-versions`; ranges, tags and npm aliases are kept as written.
+Run `bun pm pack` or `bun publish` **inside that directory**. Build scripts, development dependencies and source-only import aliases are omitted from the publish manifest. Metadata such as `sideEffects`, `engines`, `funding` and `peerDependenciesMeta` is retained. Bundil copies the `license` field only if you declare it. Exact runtime dependency versions get a caret unless you pass `--no-lax-versions`; ranges, tags and npm aliases are kept as written.
 
 ## Entry points
 

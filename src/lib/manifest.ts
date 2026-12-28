@@ -61,8 +61,6 @@ export const writeManifest = async (project: Project, destination: string, decla
   }
   if (!project.production) {
     output.private = true
-  } else if (!output.license) {
-    output.license = 'MIT'
   }
   await Bun.write(join(destination, 'package.json'), `${JSON.stringify(output)}\n`)
   const checkTarget = async (value: unknown): Promise<void> => {
