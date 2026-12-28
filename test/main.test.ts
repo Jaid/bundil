@@ -254,12 +254,14 @@ test('packs a CLI-only package without inventing a runtime library export', asyn
 })
 test('keeps peer type identity across declaration-only exports without emitting JavaScript', async () => {
   const {root, consumer, install, typecheck} = await fixture({
+    main: './legacy.js',
     peerDependencies: {'type-fest': '1.0.0'},
     exports: {
       '.': {types: './src/main.d.ts'},
       './extra': {types: './src/extra.ts'},
     },
   }, {
+    'legacy.js': 'export default 0',
     'src/main.d.ts': 'export type {Id} from "type-fest"',
     'src/extra.ts': 'export type Extra = 42',
     'node_modules/type-fest/package.json': JSON.stringify({

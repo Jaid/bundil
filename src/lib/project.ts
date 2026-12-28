@@ -49,7 +49,7 @@ interface RuntimeEntry {
 }
 interface Entry {
   output: string
-  source?: string
+  source: string | undefined
   types: string
 }
 
@@ -67,7 +67,6 @@ export const resolveProject = async (options: BundilOptions) => {
     throw new Error('A precompiled build cannot bundle dependencies.')
   }
   const outputFolder = resolve(root, options.outputFolder ?? 'dist', manifest.name, mode)
-  const sourceExports = exportMap(manifest.exports)
   let sourceBin = manifest.bin
   if (!sourceBin) {
     for (const candidate of ['src/cli.ts', 'src/cli.js']) {
@@ -78,16 +77,35 @@ export const resolveProject = async (options: BundilOptions) => {
     }
   }
   const commands = typeof sourceBin === 'string' ? {[basename(manifest.name)]: sourceBin} : sourceBin
-  const binSources = new Set(Object.values(commands ?? {}).map(path => inside(root, path)))
+  const bins = new Map<string, RuntimeEntry>
+  const binFiles = new Map<string, string>
+  for (const [name, path] of Object.entries(commands ?? {})) {
+    if (!/^[\w\-.]+$/u.test(name) || name === '.' || name === '..') {
+      throw new Error(`Invalid bin name: ${name}`)
+    }
+    const source = inside(root, path)
+    const output = binFiles.get(source) ?? (binFiles.size ? `bin/${name}.js` : 'cli.js')
+    binFiles.set(source, output)
+    bins.set(name, {
+      source,
+      output,
+    })
+  }
   const entries = new Map<string, Entry>
   const passthrough: ExportMap = {}
-  const explicitRuntime = options.runtimeEntryFile ?? file ?? runtimeTarget(sourceExports['.']) ?? manifest.main
-  const explicitTypes = exportCondition(sourceExports['.'], 'types') ?? manifest.types
-  const defaultRuntime = join('src', options.inputFileName ?? 'main.ts')
-  const fallback = inside(root, defaultRuntime)
-  const rootTarget = explicitRuntime ?? (!explicitTypes && !Object.keys(sourceExports).length && !binSources.has(fallback) && await Bun.file(fallback).exists() ? defaultRuntime : undefined)
+  const sourceExports = exportMap(manifest.exports)
+  const hasExports = Object.keys(sourceExports).length > 0
+  const rootExport = sourceExports['.']
+  let rootTarget = options.runtimeEntryFile ?? file ?? (hasExports ? runtimeTarget(rootExport) : manifest.main)
+  const explicitTypes = exportCondition(rootExport, 'types') ?? manifest.types
+  if (!rootTarget && !explicitTypes && !hasExports) {
+    const fallback = inside(root, join('src', options.inputFileName ?? 'main.ts'))
+    if (!binFiles.has(fallback) && await Bun.file(fallback).exists()) {
+      rootTarget = fallback
+    }
+  }
   let rootTypes = file ?? explicitTypes ?? rootTarget
-  if (!rootTarget && !rootTypes && !Object.keys(sourceExports).length && !binSources.size) {
+  if (!rootTypes && !hasExports && !bins.size) {
     for (const candidate of ['src/main.d.ts', 'src/index.d.ts', 'index.d.ts']) {
       if (await Bun.file(join(root, candidate)).exists()) {
         rootTypes = candidate
@@ -129,24 +147,10 @@ export const resolveProject = async (options: BundilOptions) => {
       types: inside(root, types),
     })
   }
-  const bins = new Map<string, RuntimeEntry>
-  const binFiles = new Map<string, string>
-  for (const [name, path] of Object.entries(commands ?? {})) {
-    if (!/^[\w\-.]+$/u.test(name) || name === '.' || name === '..') {
-      throw new Error(`Invalid bin name: ${name}`)
-    }
-    const source = inside(root, path)
-    const output = binFiles.get(source) ?? (binFiles.size ? `bin/${name}.js` : 'cli.js')
-    binFiles.set(source, output)
-    bins.set(name, {
-      source,
-      output,
-    })
-  }
   if (!entries.size && !bins.size) {
     throw new Error(`No library, declaration or CLI entry found in ${root}`)
   }
-  const sourceFiles = [root, ...entries.values().flatMap(entry => [entry.types, entry.source]), ...bins.values().map(entry => entry.source)]
+  const sourceFiles = [root, ...entries.values().flatMap(entry => [entry.types, entry.source]), ...binFiles.keys()]
   if (sourceFiles.some(source => source && isInside(outputFolder, source))) {
     throw new Error(`Output would overwrite the input package: ${outputFolder}`)
   }
