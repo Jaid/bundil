@@ -1,5 +1,5 @@
 {
-  "extends": "./node_modules/tsconfig-jaid-bun/base.json",
+  "extends": "tsconfig-jaid-bun",
   "compilerOptions": {
     "strict": true,
     "noUnusedLocals": true,
