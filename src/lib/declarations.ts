@@ -8,10 +8,9 @@ import {dts} from 'rolldown-plugin-dts'
 
 import {emitDeclarationGraph, validateDeclarations} from './declarationGraph.ts'
 import {inside, relativePath} from './paths.ts'
-import {dependencyName, entryName} from './project.ts'
+import {entryName} from './project.ts'
 import {rolldownInput} from './runtime.ts'
 
-const inlineTypeLibraries = new Set(['type-fest', 'ts-toolbelt', 'ts-essentials', 'utility-types', 'more-types'])
 export const writeDeclarations = async (project: Project, work: string, destination: string) => {
   const graph = join(work, 'graph')
   const {paths, options} = await emitDeclarationGraph(project, graph)
@@ -34,7 +33,6 @@ export const writeDeclarations = async (project: Project, work: string, destinat
       const input = Object.fromEntries([...paths].map(([key, path]) => [bundledPaths.get(key)!.replace(/\.d\.ts$/u, ''), join(graph, path)]))
       await build({
         ...rolldownInput(project),
-        external: id => project.external(id) && !inlineTypeLibraries.has(dependencyName(id)),
         input,
         plugins: [dts({
           cwd: project.root,

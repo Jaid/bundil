@@ -252,20 +252,32 @@ test('packs a CLI-only package without inventing a runtime library export', asyn
   expect(manifest.types).toBeUndefined()
   expect(await run(outputFolder, ['cli.js'])).toBe('CLI works')
 })
-test('packs declaration-only packages without emitting JavaScript and supports type subpaths', async () => {
-  const {root, install, typecheck} = await fixture({
+test('keeps peer type identity across declaration-only exports without emitting JavaScript', async () => {
+  const {root, consumer, install, typecheck} = await fixture({
+    peerDependencies: {'type-fest': '1.0.0'},
     exports: {
       '.': {types: './src/main.d.ts'},
       './extra': {types: './src/extra.ts'},
     },
   }, {
-    'src/main.d.ts': 'export interface Greeting {name: string}',
+    'src/main.d.ts': 'export type {Id} from "type-fest"',
     'src/extra.ts': 'export type Extra = 42',
+    'node_modules/type-fest/package.json': JSON.stringify({
+      name: 'type-fest',
+      type: 'module',
+      types: './index.d.ts',
+    }),
+    'node_modules/type-fest/index.d.ts': 'declare const id: unique symbol; export type Id = typeof id',
   })
-  const {outputFolder, files} = await bundil({target: root})
+  const {outputFolder, files} = await bundil({
+    target: root,
+    dtsStrategy: 'bundle',
+    bundle: true,
+  })
   expect(files.some(file => file.endsWith('.js'))).toBe(false)
   await install(outputFolder)
-  await typecheck('import type {Greeting} from "fixture"; import type {Extra} from "fixture/extra"; const value: Greeting = {name: "hello"}; const extra: Extra = 42')
+  await fs.copy(join(root, 'node_modules/type-fest'), join(consumer, 'node_modules/type-fest'))
+  await typecheck('import type {Id} from "fixture"; import type {Extra} from "fixture/extra"; declare const id: Id; const peer: import("type-fest").Id = id; const extra: Extra = 42')
 })
 test('falls back to preserved declarations for referenced globals alongside a CLI', async () => {
   const {root, install, typecheck} = await fixture({types: './src/index.d.ts'}, {

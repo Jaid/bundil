@@ -71,7 +71,9 @@ The manifest field of a package decides whether Bundil imports it at runtime or 
 
 Subpaths like `math/time` follow their package. To bake a package into the build, so that consumers don’t install it and its updates can’t change your package unnoticed, add it to `devDependencies`. Tree shaking keeps only what the runtime code uses. An import of a package that `package.json` doesn’t declare fails the build, because it would be inlined at whatever version happens to be installed. Packages that an inlined package imports don’t need declaring.
 
-Bundled declarations inline the types of inlined packages as well, so the public types can use them freely. Preserved declarations can only import them, so a package they import becomes a dependency of the published package, and Bundil warns about it. This also applies when `--dts-strategy auto` falls back to preserved declarations.
+Bundled declarations follow the same rules as runtime code, even for type-only libraries. For example, a peer dependency stays external so consumers share its type identity.
+
+Preserved declarations keep their imports. If the published types still import a development dependency or a dependency inlined by `--bundle`, Bundil adds it to the publish manifest and warns you. This also applies when `--dts-strategy auto` falls back to preserved declarations.
 
 ## Build modes and declarations
 
